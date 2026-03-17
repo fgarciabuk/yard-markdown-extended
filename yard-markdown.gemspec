@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 Gem::Specification.new do |spec|
-  spec.name = 'yard-markdown'
-  spec.version = '0.6.0'
+  spec.name = 'yard-markdown-extended'
+  spec.version = '0.1.0'
   spec.authors = ['Stanislav (Stas) Katkov']
   spec.email = ['yard-markdown@skatkov.com']
 
-  spec.summary = 'yard plugin to generate markdown documentation'
-  spec.description = 'yard plugin to generate markdown documentation for gems'
+  spec.summary = 'Extended YARD plugin for markdown documentation with @transcribe filtering and single-file output'
+  spec.description = 'Fork of yard-markdown with @transcribe tag support, single-file output mode, and source file path display'
   spec.homepage = 'https://poshtui.com'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 2.6.0'

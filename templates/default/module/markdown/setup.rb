@@ -7,6 +7,7 @@ include Helpers::ModuleHelper
 
 def init
   sections :header,
+           :source_file_section,
            :relationships,
            :docstring_section,
            :tags_section,
@@ -14,6 +15,25 @@ def init
            :attributes_section,
            :public_class_methods_section,
            :public_instance_methods_section
+end
+
+def source_file_section
+  files = object.files
+  return '' if files.nil? || files.empty?
+
+  primary_file = files.first&.first
+  return '' if primary_file.nil?
+
+  relative = begin
+    Pathname.new(primary_file).relative_path_from(Pathname.new(Dir.pwd)).to_s
+  rescue ArgumentError
+    primary_file
+  end
+
+  line = "**Archivo:** `#{relative}`"
+  line += " (+#{files.size - 1} mas)" if files.size > 1
+
+  render_section_content(line)
 end
 
 def run(opts = nil, sects = sections, start_at = 0, break_first = false, &block)

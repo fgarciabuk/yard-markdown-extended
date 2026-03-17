@@ -12,6 +12,7 @@ class YARD::TestTemplateSections < Minitest::Test
     assert_equal(
       %i[
         header
+        source_file_section
         relationships
         docstring_section
         tags_section

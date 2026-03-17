@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    yard-markdown (0.6.0)
+    yard-markdown-extended (0.1.0)
       csv
       rdoc
       yard
@@ -44,6 +44,7 @@ GEM
 PLATFORMS
   arm64-darwin-22
   arm64-darwin-23
+  arm64-darwin-24
   x86_64-linux
 
 DEPENDENCIES
@@ -54,7 +55,7 @@ DEPENDENCIES
   rake (~> 13.0)
   redcarpet
   yard
-  yard-markdown!
+  yard-markdown-extended!
 
 BUNDLED WITH
    2.4.22

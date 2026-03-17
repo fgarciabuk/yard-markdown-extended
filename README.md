@@ -1,76 +1,145 @@
-# Yard::Markdown
+# yard-markdown-extended
 
-Yard plugin to output markdown documentation.
+Fork de [yard-markdown](https://github.com/skatkov/yard-markdown) con tres features adicionales: filtrado por tag `@transcribe`, modo de salida en un solo archivo, y ruta relativa del archivo fuente en la documentación generada.
 
-## Motivation
-Markdown has become the de-facto documentation standard. I heavily rely on Obsidian to render my storage of markdown notes. But markdown is used not just for scribbles, supported is far and wide. We can render markdown file on any device, probably even on thermometer with a screen. But also everyone knows enough markdown to be dangerous (or productive).
-It's a pitty that rdoc and yard can't output a proper markdown file. I would like to change that.
+## Motivación
 
-## Goals:
-- Compatible with Github Flavored Markdown
-- Produce .csv index file
-- Mimick yard html layout where it makes sense to maintain familiarity
+`yard-markdown` genera documentación Markdown excelente para gemas Ruby. Este fork agrega capacidades pensadas para flujos de trabajo donde se quiere documentar solo una parte de las clases (con `@transcribe`), o consolidar toda la documentación en un solo archivo para procesamiento posterior.
 
-## Usage
-Yard doesn't load plugin by default, so you need to load plugin through `~/.yard/config`:
+## Instalación
 
-```yaml
-!!!yaml
-load_plugins: true
-autoload_plugins:
-  - markdown
+En tu `Gemfile`:
+
+```ruby
+gem 'yard-markdown-extended'
 ```
 
-Install a plugin
-```
-gem install yard-markdown
-```
-
-Run `yardoc --format=markdown` to generate markdown documentation.
-
-## Note on RDoc support
-It seems important to note, that yard claims to have support for RDoc. That support is certainly present, but output for rdoc is dramatically different. A lot of useful information seems lost in the process.
-
-If you know how to improve that, please get in touch or submit a patch.
-
-So in meantime, there is work going on a competing gem for RDoc and it's called [rdoc-markdown gem](https://github.com/skatkov/rdoc-markdown/).
-
-## Note on index.csv file
-This gem emits index of all markdown files in a index.csv file.
-
-There are decent tools that offer search through structured plain-text files. But my expectation is that nobody will use CSV as an actual search index, but rather import it into something that performs this function better.
-
-In my personal use-case, I use SQLite. All other databases seem to have a good support for CSV imports.
-
-## Testing
-Unit tests verify renderer behavior, index links, and anchor consistency for both YARD-style and RDoc-style sources.
-
-Run:
+O instalarlo directamente:
 
 ```bash
+gem install yard-markdown-extended
+```
+
+## Uso básico
+
+```bash
+yardoc --format markdown --load lib/yard-markdown.rb lib/**/*.rb
+```
+
+Esto genera un archivo `.md` por clase/módulo más un `index.csv` en el directorio de salida.
+
+---
+
+## Feature 1: Tag `@transcribe` y filtrado `--only-tagged`
+
+Marcá las clases y métodos que querés documentar con el tag `@transcribe`:
+
+```ruby
+# @transcribe
+# Esta clase se incluirá en la documentación filtrada.
+class MiClase
+  # @transcribe
+  # Este método también se incluirá.
+  def metodo_importante; end
+
+  # Este método NO se incluirá con --only-tagged.
+  def metodo_interno; end
+end
+
+# Esta clase NO aparecerá con --only-tagged.
+class ClaseInterna
+  def algo; end
+end
+```
+
+Generá la documentación solo de los objetos con `@transcribe`:
+
+```bash
+yardoc --format markdown --load lib/yard-markdown.rb --only-tagged lib/**/*.rb
+```
+
+Si ningún objeto tiene el tag, se documenta todo (fallback seguro).
+
+---
+
+## Feature 2: Modo single-file (`--single-file` / `-S`)
+
+Consolidá toda la documentación en un único archivo Markdown:
+
+```bash
+yardoc --format markdown --load lib/yard-markdown.rb --single-file lib/**/*.rb
+```
+
+Genera `documentation.md` con todas las clases separadas por `---`.
+
+Para especificar el nombre del archivo de salida:
+
+```bash
+yardoc --format markdown --load lib/yard-markdown.rb --single-file --output-file api.md lib/**/*.rb
+```
+
+El `index.csv` se genera igual, con las rutas apuntando a `documentation.md#anchor`.
+
+---
+
+## Feature 3: Ruta del archivo fuente
+
+Cada clase/módulo documentado incluye automáticamente la ruta relativa del archivo donde está definido:
+
+```markdown
+# Class MiClase
+
+**Archivo:** `lib/mi_clase.rb`
+
+Descripción de la clase...
+```
+
+Si la clase está definida en más de un archivo:
+
+```markdown
+**Archivo:** `lib/mi_clase.rb` (+2 mas)
+```
+
+No requiere ninguna configuración adicional.
+
+---
+
+## Referencia de flags CLI
+
+| Flag | Descripción |
+|------|-------------|
+| `--only-tagged` | Solo documentar objetos con el tag `@transcribe` |
+| `--single-file` / `-S` | Generar un único archivo Markdown con toda la documentación |
+| `--output-file <nombre>` | Nombre del archivo cuando se usa `--single-file` (default: `documentation.md`) |
+
+---
+
+## Desarrollo
+
+Clonar el repo y correr los tests:
+
+```bash
+git clone https://github.com/tu-usuario/yard-markdown-extended
+cd yard-markdown-extended
+bundle install
 bundle exec rake test
 ```
 
-Regenerate local sample docs:
+Para generar documentación de ejemplo:
 
 ```bash
-bundle exec rake examples:generate
+# Comportamiento original
+yardoc --format markdown --load lib/yard-markdown.rb example_yard.rb
+
+# Solo tagged
+yardoc --format markdown --load lib/yard-markdown.rb --only-tagged test/example/example_transcribe.rb
+
+# Modo single-file
+yardoc --format markdown --load lib/yard-markdown.rb --single-file example_yard.rb
 ```
 
-Validate generated markdown in sample docs:
+---
 
-```bash
-bundle exec rake markdown:validate_examples
-```
+## Licencia
 
-There is also a real-world validation harness for repositories with substantial YARD documentation (`rspec-core`, `sidekiq`):
-
-```bash
-bundle exec rake markdown:validate_real_world
-```
-
-This task validates generated markdown against CommonMark + GFM rendering, and reports unresolved local links found in upstream source comments while still validating local anchor/link structure.
-
-GitHub Actions CI now runs this task on every push/PR, so `sidekiq` and other real-world fixture gems are verified continuously.
-
-For reproducible checks, the task clones pinned tags (`rspec-core` `v3.13.2`, `sidekiq` `v7.3.10`) into `tmp/real-world/repos` before generating output.
+MIT

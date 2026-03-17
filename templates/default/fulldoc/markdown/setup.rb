@@ -5,19 +5,35 @@ require 'csv'
 include Helpers::ModuleHelper
 
 def init
+  # Transfer CLI options
+  options.only_tagged = YARD::Markdown::OPTIONS[:only_tagged]
+  options.single_file = YARD::Markdown::OPTIONS[:single_file]
+  options.output_file = YARD::Markdown::OPTIONS[:output_file] || 'documentation.md'
+
   options.objects = objects = run_verifier(options.objects).reject { |item| item.name == :root }
 
-  options.delete(:objects)
-  options.delete(:files)
+  # Feature 1: @transcribe filtering
+  if options.only_tagged
+    tagged = objects.select { |obj| obj.has_tag?(:transcribe) }
+    objects = tagged unless tagged.empty?
+    options.objects = objects
+  end
 
-  options.serializer.extension = 'md'
+  if options.single_file
+    serialize_single_file(objects)
+  else
+    options.delete(:objects)
+    options.delete(:files)
 
-  objects.each do |object|
-    Templates::Engine.with_serializer(object, options.serializer) { serialize(object) }
-  rescue StandardError => e
-    path = options.serializer.serialized_path(object)
-    log.error "Exception occurred while generating '#{path}'"
-    log.backtrace(e)
+    options.serializer.extension = 'md'
+
+    objects.each do |object|
+      Templates::Engine.with_serializer(object, options.serializer) { serialize(object) }
+    rescue StandardError => e
+      path = options.serializer.serialized_path(object)
+      log.error "Exception occurred while generating '#{path}'"
+      log.backtrace(e)
+    end
   end
 
   serialize_index(objects)
@@ -27,8 +43,22 @@ def serialize(object)
   T('module').run(options.merge(object: object))
 end
 
+def serialize_single_file(objects)
+  filename = options.output_file || 'documentation.md'
+  filepath = "#{options.serializer.basepath}/#{filename}"
+
+  parts = objects.map do |object|
+    T('module').run(options.merge(object: object)).to_s.strip
+  end
+
+  combined = "# Documentacion del proyecto\n\n---\n\n" + parts.join("\n\n---\n\n")
+  File.write(filepath, "#{combined}\n")
+end
+
 def serialize_index(objects)
   filepath = "#{options.serializer.basepath}/index.csv"
+  single = options.single_file
+  single_filename = options.output_file || 'documentation.md'
 
   CSV.open(filepath, 'wb') do |csv|
     csv << %w[name type path]
@@ -36,39 +66,44 @@ def serialize_index(objects)
     objects.each do |object|
       next if object.name == :root
 
+      object_path = single ? "#{single_filename}##{aref(object)}" : options.serializer.serialized_path(object)
+
       if object.type == :class
-        csv << [object.path, 'Class', options.serializer.serialized_path(object)]
+        csv << [object.path, 'Class', object_path]
       elsif object.type == :module
-        csv << [object.path, 'Module', options.serializer.serialized_path(object)]
+        csv << [object.path, 'Module', object_path]
       end
 
       constants = constant_listing(object)
       if constants.size.positive?
         constants.each do |cnst|
+          base = single ? single_filename : options.serializer.serialized_path(object)
           csv << [
             "#{object.path}.#{cnst.name(false)}",
             'Constant',
-            (options.serializer.serialized_path(object) + '#' + aref(cnst))
+            "#{base}##{aref(cnst)}"
           ]
         end
       end
 
       if (insmeths = public_instance_methods(object)).size > 0
         insmeths.each do |item|
+          base = single ? single_filename : options.serializer.serialized_path(object)
           csv << [
             "#{object.path}.#{item.name(false)}",
             'Method',
-            options.serializer.serialized_path(object) + '#' + aref(item)
+            "#{base}##{aref(item)}"
           ]
         end
       end
 
       if (pubmeths = public_class_methods(object)).size > 0
         pubmeths.each do |item|
+          base = single ? single_filename : options.serializer.serialized_path(object)
           csv << [
             "#{object.path}.#{item.name(false)}",
             'Method',
-            options.serializer.serialized_path(object) + '#' + aref(item)
+            "#{base}##{aref(item)}"
           ]
         end
       end
@@ -76,10 +111,11 @@ def serialize_index(objects)
       next unless (attrs = attr_listing(object)).size > 0
 
       attrs.each do |item|
+        base = single ? single_filename : options.serializer.serialized_path(object)
         csv << [
           "#{object.path}.#{item.name(false)}",
           'Attribute',
-          options.serializer.serialized_path(object) + '#' + aref(item)
+          "#{base}##{aref(item)}"
         ]
       end
     end
