@@ -1,6 +1,6 @@
 # yard-markdown-extended
 
-Fork de [yard-markdown](https://github.com/skatkov/yard-markdown) con tres features adicionales: filtrado por tag `@transcribe`, modo de salida en un solo archivo, y ruta relativa del archivo fuente en la documentación generada.
+Fork de [yard-markdown](https://github.com/skatkov/yard-markdown) de [Stanislav Katkov](https://github.com/skatkov), con tres features adicionales: filtrado por tag `@transcribe`, modo de salida en un solo archivo, y ruta relativa del archivo fuente en la documentación generada.
 
 ## Motivación
 
@@ -142,4 +142,4 @@ yardoc --format markdown --load lib/yard-markdown.rb --single-file example_yard.
 
 ## Licencia
 
-MIT
+MIT — basado en [yard-markdown](https://github.com/skatkov/yard-markdown) © 2023 Stanislav Katkov. Ver [LICENSE.txt](LICENSE.txt).
